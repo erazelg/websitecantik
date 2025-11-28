@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Miel love — Katakan Perasaanmu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pink-1:#ffd6e8; --pink-2:#ff9ac9; --pink-3:#ff6b9f; --accent:#ff4fa1;
+    --card-radius:18px;
+    color-scheme: light;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(135deg,var(--pink-1),#ffeef8);color:#2b0b1e}
+  /* full-screen intro modal styles */
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:28px;z-index:999}
+  .glass{width:100%;max-width:520px;background:rgba(255,255,255,0.85);backdrop-filter:blur(6px);border-radius:22px;padding:28px;text-align:center;box-shadow:0 12px 40px rgba(15,6,20,0.12)}
+  h1,h2{margin:0 0 12px 0}
+  p.lead{margin:0 0 18px;color:#6f2940}
+  .btn-row{display:flex;gap:12px;justify-content:center;margin-top:8px}
+  button.btn{padding:12px 18px;border-radius:12px;border:0;cursor:pointer;font-weight:600;box-shadow:0 6px 18px rgba(255,105,160,0.12)}
+  .btn-pink{background:linear-gradient(180deg,var(--pink-3),var(--pink-2));color:white}
+  .btn-soft{background:linear-gradient(180deg,#ffdff0,var(--pink-1));color:var(--accent);border:1px solid rgba(255,90,140,0.12)}
+  textarea, input[type="text"]{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,90,140,0.15);background:white;resize:none;font-size:14px}
+  textarea::placeholder, input::placeholder{color:#c27a95}
+
+  /* main app */
+  .app-wrap{max-width:980px;margin:36px auto;padding:20px;display:grid;grid-template-columns:520px 1fr;gap:20px}
+  .card{background:linear-gradient(180deg,white,#fff6fb);border-radius:var(--card-radius);padding:18px;box-shadow:0 14px 40px rgba(15,6,20,0.08)}
+  .big-heart{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,var(--pink-2),var(--pink-3));color:white;font-size:44px}
+  .mood-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .mood{padding:8px 10px;border-radius:12px;background:#fff;border:1px solid rgba(255,90,140,0.06);cursor:pointer;user-select:none}
+  .mood[data-active="true"]{background:linear-gradient(90deg,var(--pink-3),#ffb3d1);color:white;font-weight:700}
+  .form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .controls{display:flex;gap:10px;align-items:center}
+  .btn-muted{background:transparent;border:1px solid rgba(0,0,0,0.06);padding:10px 12px;border-radius:10px;cursor:pointer}
+  .preview{padding:12px;border-radius:12px;background:linear-gradient(180deg,#fff,#fff7fb);min-height:140px;border:1px solid rgba(255,90,140,0.06);white-space:pre-wrap}
+  .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,#fff,#fff6fb);border:1px solid rgba(255,90,140,0.06);font-size:13px}
+  footer.small{font-size:12px;color:#8b5168;margin-top:8px}
+
+  /* responsive */
+  @media (max-width:900px){
+    .app-wrap{grid-template-columns:1fr;padding:12px}
+    .big-heart{margin:0 auto}
+  }
+
+  /* small animations */
+  .fade-in{animation:fadeIn .5s ease both}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  /* hidden helper */
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+
+  <!-- INTRO STAGE (only this at first) -->
+  <div id="intro" class="stage" aria-hidden="false">
+    <div class="glass fade-in" role="dialog" aria-labelledby="introTitle">
+      <h1 id="introTitle">Kamu suka aku engga? 🥺</h1>
+      <p class="lead">Jujur aja, aku janji gak marah. Pilih salah satu lalu ceritain alasannya.</p>
+      <div class="btn-row">
+        <button id="optYes" class="btn btn-pink" aria-pressed="false">Suka 💗</button>
+        <button id="optNo" class="btn btn-soft" aria-pressed="false">Engga 😢</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOLLOW-UP YES -->
+  <div id="followYes" class="stage hidden" aria-hidden="true">
+    <div class="glass fade-in" role="dialog" aria-labelledby="yesTitle">
+      <h2 id="yesTitle">Kenapa kamu suka aku? 😳</h2>
+      <textarea id="yesText" rows="5" placeholder="Tulis alasannya... (boleh jujur, boleh lucu)"></textarea>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+        <button id="yesNext" class="btn btn-pink">Lanjut</button>
+        <button id="yesBack" class="btn btn-soft">Kembali</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOLLOW-UP NO -->
+  <div id="followNo" class="stage hidden" aria-hidden="true">
+    <div class="glass fade-in" role="dialog" aria-labelledby="noTitle">
+      <h2 id="noTitle">Kenapa engga suka aku? 😔</h2>
+      <textarea id="noText" rows="5" placeholder="Boleh jujur, bantu aku jadi lebih baik..."></textarea>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+        <button id="noNext" class="btn btn-pink">Lanjut</button>
+        <button id="noBack" class="btn btn-soft">Kembali</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINAL CONFESSION (shows your long message) -->
+  <div id="finalConf" class="stage hidden" aria-hidden="true">
+    <div class="glass fade-in" role="dialog" aria-labelledby="finalTitle">
+      <p id="finalText" class="lead" style="text-align:left;line-height:1.4"></p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+        <button id="enterMain" class="btn btn-pink">Masuk ke Halaman Utama 💗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP (hidden until flow complete) -->
+  <main id="mainApp" class="hidden" aria-hidden="true" style="padding:28px 16px 56px">
+    <div class="app-wrap fade-in">
+      <!-- left card (interaction + input) -->
+      <section class="card">
+        <div style="display:flex;gap:12px;align-items:center">
+          <div class="big-heart" aria-hidden="true">💖</div>
+          <div>
+            <h3 style="margin:0">Ekspresiku</h3>
+            <div style="margin-top:6px;color:#6f2940">Tampilkan perasaanmu atau kirim balasan ke dia.</div>
+          </div>
+        </div>
+
+        <div class="mood-row" aria-label="Pilih mood (opsional)" style="margin-top:14px">
+          <div class="mood" data-value="senang">😊 Senang</div>
+          <div class="mood" data-value="malu">😳 Malu</div>
+          <div class="mood" data-value="rindu">💭 Rindu</div>
+          <div class="mood" data-value="cinta">💕 Cinta</div>
+          <div class="mood" data-value="bingung">🤔 Bingung</div>
+          <div class="mood" data-value="marah">😡 Marah</div>
+        </div>
+
+        <form id="feelForm" class="form" onsubmit="return false;">
+          <textarea id="message" placeholder="Tulis balasan atau perasaanmu..."></textarea>
+          <input id="fromName" type="text" placeholder="(opsional) Namamu atau panggilan">
+          <div class="controls">
+            <button id="sendBtn" class="btn btn-pink" type="button">Kirim</button>
+            <button id="saveBtn" class="btn btn-muted" type="button">Simpan</button>
+            <button id="speakBtn" class="btn btn-muted" type="button">Dengarkan</button>
+            <div style="margin-left:auto" class="pill" id="charCount">0 karakter</div>
+          </div>
+        </form>
+
+        <footer class="small">File yang kamu simpen, wajib di kirim ke aku biar aku bisa liat jawaban kamu.</footer>
+      </section>
+
+      <!-- right card (preview + show her answer + your confession) -->
+      <aside class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="pill" id="showMood">Mood: —</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:13px;color:#8b5168">Jawaban dia:</div>
+            <div class="pill" id="herAnswer">—</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div style="font-weight:600;color:#3b0d20">Pengakuan ku untuk Miel:</div>
+          <div class="preview" id="confessionPreview" style="margin-top:8px">(isi pengakuan akan tampil di sini)</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div style="font-weight:600;color:#3b0d20">Preview pesan yang akan dikirim:</div>
+          <div class="preview" id="previewBubble" style="margin-top:8px">Tunggu pesanmu...</div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px">
+            <div id="previewFrom" class="pill">Dari: —</div>
+            <div id="previewTime" class="pill">Waktu: —</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+<script>
+/* Flow control & interactivity */
+
+// elements
+const intro = document.getElementById('intro');
+const optYes = document.getElementById('optYes');
+const optNo = document.getElementById('optNo');
+const followYes = document.getElementById('followYes');
+const followNo = document.getElementById('followNo');
+const yesNext = document.getElementById('yesNext');
+const noNext = document.getElementById('noNext');
+const yesBack = document.getElementById('yesBack');
+const noBack = document.getElementById('noBack');
+const finalConf = document.getElementById('finalConf');
+const finalText = document.getElementById('finalText');
+const enterMain = document.getElementById('enterMain');
+
+const mainApp = document.getElementById('mainApp');
+const herAnswerEl = document.getElementById('herAnswer');
+const confessionPreview = document.getElementById('confessionPreview');
+
+// main app controls
+const moods = Array.from(document.querySelectorAll('.mood'));
+const previewMood = document.getElementById('showMood');
+const messageEl = document.getElementById('message');
+const fromName = document.getElementById('fromName');
+const sendBtn = document.getElementById('sendBtn');
+const saveBtn = document.getElementById('saveBtn');
+const speakBtn = document.getElementById('speakBtn');
+const charCount = document.getElementById('charCount');
+const previewBubble = document.getElementById('previewBubble');
+const previewFrom = document.getElementById('previewFrom');
+const previewTime = document.getElementById('previewTime');
+
+// state
+let state = {
+  liked: null,     // 'yes' or 'no'
+  herAnswer: '',   // text from her
+  confession: `Miel… setiap kali kamu bilang kamu butuh aku, aku selalu ada bukan karena terpaksa, tapi karena aku bener-bener sayang sama kamu. Setelah setiap cerita dan setiap malam kamu butuh aku, aku sadar satu hal… aku sayang sama kamu lebih dari sekadar teman. Cara kamu percaya sama aku… itu berarti banget. Aku sayang kamu, dan aku pengen kamu jadi pacar aku.`,
+  mood: null,
+  text: '',
+  from: ''
+};
+
+// --- Intro buttons ---
+optYes.addEventListener('click',()=>{
+  state.liked = 'yes';
+  intro.classList.add('hidden');
+  followYes.classList.remove('hidden');
+});
+optNo.addEventListener('click',()=>{
+  state.liked = 'no';
+  intro.classList.add('hidden');
+  followNo.classList.remove('hidden');
+});
+
+// Back buttons
+yesBack.addEventListener('click', ()=>{ followYes.classList.add('hidden'); intro.classList.remove('hidden'); });
+noBack.addEventListener('click', ()=>{ followNo.classList.add('hidden'); intro.classList.remove('hidden'); });
+
+// Next buttons
+yesNext.addEventListener('click', ()=>{
+  const t = document.getElementById('yesText').value.trim();
+  state.herAnswer = t || '(tidak menjawab)';
+  showFinalAndProceed();
+});
+noNext.addEventListener('click', ()=>{
+  const t = document.getElementById('noText').value.trim();
+  state.herAnswer = t || '(tidak menjawab)';
+  showFinalAndProceed();
+});
+
+function showFinalAndProceed(){
+  followYes.classList.add('hidden');
+  followNo.classList.add('hidden');
+  // show your confession text (the long message)
+  document.getElementById('finalText').textContent = state.confession;
+  finalConf.classList.remove('hidden');
+}
+
+// Enter main
+enterMain.addEventListener('click', ()=>{
+  finalConf.classList.add('hidden');
+  bootMainApp();
+});
+
+// Boot main app: transfer data to main UI and show
+function bootMainApp(){
+  // populate her answer
+  herAnswerEl.textContent = state.herAnswer;
+  // show confession in preview area
+  confessionPreview.textContent = state.confession;
+  // reveal page
+  mainApp.classList.remove('hidden');
+  // scroll to top of app for mobile
+  window.scrollTo({top:0,behavior:'smooth'});
+  // set aria
+  intro.setAttribute('aria-hidden','true');
+  followYes.setAttribute('aria-hidden','true');
+  followNo.setAttribute('aria-hidden','true');
+  finalConf.setAttribute('aria-hidden','true');
+  mainApp.setAttribute('aria-hidden','false');
+  // small entrance animation: highlight confession
+  confessionPreview.animate([{transform:'translateY(6px)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:420});
+}
+
+/* --- Mood selection --- */
+moods.forEach(m=>{
+  m.addEventListener('click', ()=>{
+    moods.forEach(x=>x.dataset.active='false');
+    m.dataset.active='true';
+    state.mood = m.dataset.value;
+    previewMood.textContent = 'Mood: ' + m.textContent.trim();
+  });
+  m.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); m.click(); }});
+});
+
+/* --- message interactions --- */
+messageEl.addEventListener('input', ()=>{
+  state.text = messageEl.value;
+  charCount.textContent = (messageEl.value||'').length + ' karakter';
+});
+fromName.addEventListener('input', ()=> state.from = fromName.value);
+
+// Send preview + small confetti
+sendBtn.addEventListener('click', ()=>{
+  if(!state.text.trim()){
+    previewBubble.textContent = 'Tolong tulis sesuatu dulu ✍️';
+    previewBubble.animate([{transform:'translateY(0)'},{transform:'translateY(-6px)'},{transform:'translateY(0)'}],{duration:380});
+    return;
+  }
+  previewBubble.textContent = state.text;
+  previewFrom.textContent = 'Dari: ' + (state.from || 'Anonim');
+  previewTime.textContent = 'Waktu: ' + new Date().toLocaleString();
+  doConfettiSmall();
+  // save to local history
+  saveToLocalHistory();
+});
+
+// Save to file
+saveBtn.addEventListener('click', ()=>{
+  const content = formatSavedText();
+  const blob = new Blob([content], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'pesan-ekspresiku.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+// TTS
+speakBtn.addEventListener('click', ()=>{
+  const text = state.text || confessionPreview.textContent;
+  if(!text.trim()) return alert('Tidak ada teks untuk didengarkan.');
+  if('speechSynthesis' in window){
+    const u = new SpeechSynthesisUtterance();
+    u.text = text;
+    u.lang = 'id-ID';
+    u.rate = state.mood==='senang' ? 1.12 : 1.0;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } else alert('Browser Anda tidak mendukung Text-to-Speech.');
+});
+
+// share (simple copy url with encoded state)
+function makeShareLink(){
+  const payload = btoa(unescape(encodeURIComponent(JSON.stringify({
+    herAnswer: state.herAnswer,
+    confession: state.confession,
+    mood: state.mood,
+    text: state.text,
+    from: state.from,
+    time: Date.now()
+  }))));
+  const url = location.origin + location.pathname + '#shared=' + encodeURIComponent(payload);
+  return url;
+}
+
+// small local history
+function saveToLocalHistory(){
+  const list = JSON.parse(localStorage.getItem('ekspresiku_history')||'[]');
+  list.unshift({mood:state.mood,text:state.text,from:state.from,time:Date.now()});
+  localStorage.setItem('ekspresiku_history', JSON.stringify(list.slice(0,20)));
+}
+
+// format saved text
+function formatSavedText(){
+  return `Pengakuan: ${state.confession}\n\nJawaban dia: ${state.herAnswer}\n\nPesan kamu: ${state.text}\nDari: ${state.from || '-'}\nWaktu: ${new Date().toLocaleString()}\nMood: ${state.mood || '-'}\n`;
+}
+
+/* small confetti effect */
+function doConfettiSmall(){
+  const c = document.createElement('canvas');
+  c.style.position='fixed';c.style.left=0;c.style.top=0;c.style.pointerEvents='none';
+  c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+  const ctx = c.getContext('2d'); const pieces=[]; const colors=['#ff7a9b','#ffd18f','#ffb3d1','#ffc6e3'];
+  for(let i=0;i<40;i++) pieces.push({x:Math.random()*c.width,y:-10,vy:1+Math.random()*3,vx:(Math.random()-0.5)*4,r:3+Math.random()*6,color:colors[Math.floor(Math.random()*colors.length)],rot:Math.random()*Math.PI});
+  let t=0; const id = setInterval(()=>{ t+=16; ctx.clearRect(0,0,c.width,c.height); for(const p of pieces){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.03; p.rot+=0.06; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.color; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*1.4); ctx.restore(); } if(t>900){ clearInterval(id); c.remove(); } },16);
+}
+
+/* If page loaded with shared payload, decode and show directly to main */
+window.addEventListener('load', ()=>{
+  if(location.hash.startsWith('#shared=')){
+    try{
+      const enc = decodeURIComponent(location.hash.replace('#shared=',''));
+      const obj = JSON.parse(decodeURIComponent(escape(atob(enc))));
+      // apply to state
+      state.herAnswer = obj.herAnswer || '';
+      state.confession = obj.confession || state.confession;
+      state.mood = obj.mood || null;
+      state.text = obj.text || '';
+      state.from = obj.from || '';
+      // show final then main
+      showFinalAndProceed();
+      setTimeout(()=>{ finalConf.classList.add('hidden'); bootMainApp(); }, 700);
+      // prefill main fields after a tick
+      setTimeout(()=>{
+        messageEl.value = state.text; fromName.value = state.from;
+        if(state.mood){ const m = moods.find(x=>x.dataset.value===state.mood); if(m) m.click(); }
+        herAnswerEl.textContent = state.herAnswer;
+        confessionPreview.textContent = state.confession;
+        previewBubble.textContent = state.text || 'Tunggu pesanmu...';
+      },900);
+    }catch(e){}
+  }
+});
+</script>
+</body>
+</html>
